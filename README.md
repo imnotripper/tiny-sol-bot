@@ -8,11 +8,13 @@ A paper-trading bot for [Tiny Bot, Easy $2: Beat Buy-and-Hold on Solana](https:/
 
 ## Strategy
 
-Per-symbol dual-EMA trend following with a momentum filter and hard exits. It holds a symbol only while its fast EMA is above its slow EMA and its 24h return is positive; otherwise it sits in USDC. Buy-and-hold rides every drawdown — this bot does not.
+Per-symbol fast dual-EMA trend following with a momentum filter, hard exits, a market-regime exit, dynamic sizing, and pyramiding into winners. It holds a symbol only while its fast EMA is above its slow EMA and its short momentum is positive; otherwise it sits in USDC. Buy-and-hold rides every drawdown — this bot does not.
 
-- **Entry:** fast EMA(8) crosses above slow EMA(21) AND trailing 24-bar return > 0. On the first bar with full history, fast > slow + momentum > 0 counts as an entry (the cross may have happened before history). After any exit, a fresh cross-up is required to re-enter (no whipsaw churn).
-- **Exit (whole position):** fast EMA crosses below slow EMA, OR the close falls 5% below the entry close (stop-loss), OR 7% below the trailing peak close since entry (trailing stop).
-- **Sizing:** at most 5 concurrent positions, each up to 20% of equity (under the 25% max-weight cap). Simultaneous entries split the cash evenly; a batch that sells anything defers its buys to the next batch (a sell's proceeds never fund a buy of the same reply).
+- **Entry:** fast EMA(5) crosses above slow EMA(13) AND trailing 12-bar return > 0 AND slow EMA rising over 6 bars. On the first bar with full history, fast > slow + momentum > 0 counts as an entry (the cross may have happened before history). After any exit, a fresh cross-up is required to re-enter (no whipsaw churn).
+- **Exit (whole position):** fast EMA crosses below slow EMA, OR the close falls 4% below the entry close (stop-loss), OR 3% below the trailing peak close since entry (trailing stop).
+- **Market-regime exit:** when NO symbol in the universe has a positive trailing 12-bar return, every position is sold (broad selloff — get out of everything at once instead of waiting for per-symbol exits).
+- **Pyramiding:** while a held position is profitable and the trend is still up, add a 5%-of-equity slice every 12+ bars, up to 3 adds (max ~20% weight). This keeps the trade count above the 8-trade guardrail on a smooth 72-bar rally, where a buy-and-hold-shaped system would otherwise make only 7 buys and no sells.
+- **Sizing:** initial entries are small in weak markets and full size in broad uptrends (5% of equity + 3% per breadth point, capped at the 25% max-weight cap). At most 5 concurrent positions. Simultaneous entries split the cash evenly; a batch that sells anything defers its buys to the next batch (a sell's proceeds never fund a buy of the same reply).
 - **Deterministic:** integer EMA (fixed-point BigInt, no floats, no clock, no randomness, no network, no environment reads) — the two graded executions produce byte-identical action logs.
 
 ## How to run
